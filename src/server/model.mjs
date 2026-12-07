@@ -26,7 +26,13 @@ export class ModelError extends Error {
 }
 
 let client;
-const getClient = () => (client ??= new Anthropic({ timeout: 60_000, maxRetries: 1 }));
+// The base URL is pinned so a stray ANTHROPIC_BASE_URL in the host environment can't redirect learner traffic.
+const getClient = () =>
+  (client ??= new Anthropic({
+    baseURL: process.env.NTF_ANTHROPIC_BASE_URL || 'https://api.anthropic.com',
+    timeout: 60_000,
+    maxRetries: 1,
+  }));
 
 function toModelError(error) {
   if (error instanceof ModelError) return error;

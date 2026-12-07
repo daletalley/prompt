@@ -11,6 +11,14 @@ export const fakeModel = {
       cost: 0,
     };
   },
+  async diagnose({ prompt }) {
+    return {
+      reasons: ["Your prompt didn't say what shape you wanted, so the AI likely picked a paragraph."],
+      rewrite: `${prompt.replace(/\.$/, '')} as 3 action items, each with an owner.`,
+      caveat: 'Check the owners against your notes before you send it.',
+      cost: 0,
+    };
+  },
   async judge({ judgeCriteria, codeResults }) {
     const codePassed = codeResults.every((r) => r.pass);
     return {

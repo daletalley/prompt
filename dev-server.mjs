@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleRun, handleGrade } from './src/server/api.mjs';
+import { handleRun, handleGrade, handleFix, handleFixRun } from './src/server/api.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const types = {
@@ -21,7 +21,7 @@ const securityHeaders = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
 };
-const api = { '/api/run': handleRun, '/api/grade': handleGrade };
+const api = { '/api/run': handleRun, '/api/grade': handleGrade, '/api/fix': handleFix, '/api/fix/run': handleFixRun };
 
 export function startServer(port = Number(process.env.PORT || 8787)) {
   const server = createServer(async (req, res) => {
@@ -41,7 +41,7 @@ export function startServer(port = Number(process.env.PORT || 8787)) {
         return;
       }
       let file = path.normalize(url.pathname);
-      if (file === '/' || file.startsWith('/lesson/')) file = '/index.html';
+      if (file === '/' || file === '/fix' || file.startsWith('/lesson/')) file = '/index.html';
       const full = path.join(root, file);
       if (!full.startsWith(root)) throw new Error('outside root');
       const data = await readFile(full);

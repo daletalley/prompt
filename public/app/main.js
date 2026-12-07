@@ -101,9 +101,25 @@ async function renderLesson(id) {
   }
 }
 
+async function renderFix() {
+  header.hidden = true;
+  footer.hidden = true;
+  main.replaceChildren(h('p', { class: 'status', role: 'status' }, h('span', { class: 'dot' }), 'Opening Fix'));
+  try {
+    const { mountFix } = await import('./fix.js');
+    mountFix({ root: main });
+  } catch {
+    main.replaceChildren(
+      h('p', { class: 'note', role: 'alert' }, "We couldn't open Fix. Check your connection and try again."),
+      h('a', { class: 'btn is-outline', href: '/' }, 'Back home'),
+    );
+  }
+}
+
 function route() {
   const match = /^\/lesson\/([\w-]+)\/?$/.exec(location.pathname);
   window.scrollTo(0, 0);
+  if (/^\/fix\/?$/.test(location.pathname)) return renderFix();
   return match ? renderLesson(match[1]) : renderHome();
 }
 

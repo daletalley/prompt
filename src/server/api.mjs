@@ -3,12 +3,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { getLesson, lessonVersion } from './lessons.mjs';
 import { runCheck } from './checks.mjs';
-import { runBrief, judge, ModelError } from './model.mjs';
+import { runBrief, judge, diagnose, ModelError } from './model.mjs';
 import { getStore } from './store.mjs';
 
 const MAX_BRIEF = 1500;
 const RUNS_PER_USER_PER_DAY = Number(process.env.NTF_RUNS_PER_DAY || 40);
 const DAILY_SPEND_CAP_USD = Number(process.env.NTF_DAILY_SPEND_CAP_USD || 20);
+const MAX_FIX_PROMPT = 2000;
+const MAX_WANTED = 300;
+const FIXES_PER_USER_PER_DAY = Number(process.env.NTF_FIXES_PER_DAY || 5);
 const CACHE_TTL = 60 * 60 * 24 * 30;
 const DAY_TTL = 60 * 60 * 26;
 
@@ -158,4 +161,85 @@ export async function handleGrade(request) {
   };
   await store.set(`grade:${runId}`, grade, CACHE_TTL);
   return json(200, { ...grade, cached: false });
+}
+
+const spendCapHit = async (store) => ((await store.get(`spend:${today()}`)) ?? 0) >= DAILY_SPEND_CAP_USD;
+const BUDGET_MESSAGE = "We've hit today's budget for AI runs. Fix opens again tomorrow.";
+
+/** POST /api/fix { prompt, wanted } -> { fixId, reasons, rewrite, caveat, left } */
+export async function handleFix(request) {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
+  const wanted = typeof body?.wanted === 'string' ? body.wanted.trim() : '';
+  if (!prompt) return problem(400, 'empty', 'Paste the prompt that let you down first.');
+  if (prompt.length > MAX_FIX_PROMPT) return problem(400, 'too_long', `Keep the prompt under ${MAX_FIX_PROMPT} characters.`);
+  if (wanted.length > MAX_WANTED) return problem(400, 'too_long', `Keep what you wanted under ${MAX_WANTED} characters.`);
+
+  const store = await getStore();
+  const { uid, setCookie } = identify(request);
+  const headers = setCookie ? { 'set-cookie': setCookie } : {};
+  const usedKey = `fixes:${today()}:${uid}`;
+  const used = (await store.get(usedKey)) ?? 0;
+  const fixId = sha(`fix|${prompt}|${wanted}`);
+  const reply = (fix, usedNow) =>
+    json(200, { fixId, reasons: fix.reasons, rewrite: fix.rewrite, caveat: fix.caveat, left: Math.max(0, FIXES_PER_USER_PER_DAY - usedNow) }, headers);
+
+  const cached = await store.get(`fix:${fixId}`);
+  if (cached) return reply(cached, used);
+
+  if (used >= FIXES_PER_USER_PER_DAY) {
+    return problem(429, 'daily_limit', `That's today's ${FIXES_PER_USER_PER_DAY} free fixes. They reset tomorrow.`);
+  }
+  if (await spendCapHit(store)) return problem(503, 'spend_cap', BUDGET_MESSAGE);
+
+  let found;
+  try {
+    found = await diagnose({ prompt, wanted });
+  } catch (err) {
+    return modelProblem(err);
+  }
+  const fix = {
+    prompt,
+    reasons: (found.reasons ?? []).map((r) => String(r).slice(0, 240)).filter(Boolean).slice(0, 3),
+    rewrite: String(found.rewrite ?? '').trim().slice(0, 4000),
+    caveat: String(found.caveat ?? '').slice(0, 300),
+  };
+  if (!fix.rewrite || fix.reasons.length === 0) {
+    return problem(502, 'model_failed', 'Something went wrong on our side while reading that. Try again.');
+  }
+  // Pasted prompts are kept for a day, only so both versions can be run.
+  await store.set(`fix:${fixId}`, fix, DAY_TTL);
+  await bump(store, usedKey, 1);
+  await bump(store, `spend:${today()}`, found.cost ?? 0);
+  return reply(fix, used + 1);
+}
+
+/** POST /api/fix/run { fixId, which: 'before' | 'after' } -> { output } */
+export async function handleFixRun(request) {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const fixId = typeof body?.fixId === 'string' && /^[a-f0-9]{64}$/.test(body.fixId) ? body.fixId : null;
+  const which = body?.which === 'before' || body?.which === 'after' ? body.which : null;
+  if (!fixId || !which) return problem(400, 'no_fix', 'Fix a prompt first.');
+
+  const store = await getStore();
+  const runKey = `fixrun:${fixId}:${which}`;
+  const cached = await store.get(runKey);
+  if (cached) return json(200, { output: cached.output });
+
+  // Run the text we stored, never text sent by the browser.
+  const fix = await store.get(`fix:${fixId}`);
+  if (!fix) return problem(404, 'fix_expired', 'That fix has expired. Fix the prompt again.');
+  if (await spendCapHit(store)) return problem(503, 'spend_cap', BUDGET_MESSAGE);
+
+  let result;
+  try {
+    result = await runBrief(null, which === 'before' ? fix.prompt : fix.rewrite);
+  } catch (err) {
+    return modelProblem(err);
+  }
+  await store.set(runKey, { output: result.text }, DAY_TTL);
+  await bump(store, `spend:${today()}`, result.cost);
+  return json(200, { output: result.text });
 }

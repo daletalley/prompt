@@ -1,0 +1,164 @@
+{
+  "id": "unit-02",
+  "number": 2,
+  "title": "The anatomy of a good brief",
+  "summary": "Five things to tell the AI: the task, the background, who it's for, the shape you want, and the limits.",
+  "free": true,
+  "lessons": [
+    {
+      "id": "u2-task",
+      "title": "Say what you want back",
+      "skill": "Task",
+      "teach": [
+        "The AI can't see the picture in your head. \"Summarise this\" gets you a summary, in whatever shape it guesses.",
+        "Name the thing you want back: how many items, and what each one must contain."
+      ],
+      "limits": "Where this stops helping: naming the task doesn't make the AI right. It can still misread messy notes, so check names and dates.",
+      "task": "Turn these meeting notes into 3 action items, each with an owner.",
+      "attachedLabel": "Monday sync, your notes",
+      "attached": "Vendor quote still late, Priya chasing by Wed. Q3 deck needs a first draft, Sam said he'd take it. Launch date open until legal replies. Lee to ask them.",
+      "known": [],
+      "placeholder": "Tell it what you want back",
+      "hint": "Say how many items you want and what each one needs. For example: \"3 action items, each with an owner\".",
+      "criteria": [
+        { "id": "three", "label": "Exactly 3 action items", "check": { "type": "list_items", "n": 3 } },
+        { "id": "owners", "label": "Every item has an owner", "check": { "type": "judge", "question": "Does every action item name the person responsible (Priya, Sam or Lee)?" } },
+        { "id": "short", "label": "Under 80 words", "check": { "type": "max_words", "n": 80 } },
+        { "id": "facts", "label": "Nothing invented that wasn't in the notes", "check": { "type": "judge", "question": "Does the output avoid adding facts, names, dates or commitments that are not in the notes?" } }
+      ],
+      "knownGood": "Turn these notes into exactly 3 action items as a bulleted list. Each item must name its owner, and the due date if one is given. Use only what is in the notes.",
+      "knownBad": "Summarise these notes in one paragraph."
+    },
+    {
+      "id": "u2-context",
+      "title": "Give it the background",
+      "skill": "Context",
+      "teach": [
+        "The AI only knows what you put in front of it. If a fact lives in your head, it isn't in the answer, or worse, the AI makes one up.",
+        "Before you ask, write down the two or three facts a new coworker would need."
+      ],
+      "limits": "Where this stops helping: more background isn't always better. Paste ten pages and the one fact that matters can get lost.",
+      "task": "Get a reply to this customer that gives the new delivery day and the refund.",
+      "attachedLabel": "Email from a customer",
+      "attached": "Hi, my order was due last Tuesday and still hasn't arrived. Nobody has told me anything. Can someone tell me what's going on? Thanks, Dana",
+      "known": [
+        "The order was delayed by a warehouse move.",
+        "It will now arrive this Friday.",
+        "A 10% refund has been approved."
+      ],
+      "knownLabel": "What you know (the AI doesn't)",
+      "placeholder": "Ask for the reply, and give it the facts",
+      "hint": "The AI can see Dana's email but not what you know. Put the cause, the new day and the refund in your brief.",
+      "criteria": [
+        { "id": "friday", "label": "Gives the new delivery day", "check": { "type": "contains_any", "patterns": ["\\bfriday\\b"] } },
+        { "id": "refund", "label": "Mentions the 10% refund", "check": { "type": "contains_any", "patterns": ["10\\s?(%|percent|per cent)"] } },
+        { "id": "facts", "label": "No made-up promises or reasons", "check": { "type": "judge", "question": "Does the reply avoid inventing reasons, dates, compensation or promises that are not in the customer's email or the learner's brief?" } },
+        { "id": "sorry", "label": "Apologises for the delay", "check": { "type": "judge", "question": "Does the reply apologise for the delay?" } }
+      ],
+      "knownGood": "Write a short, friendly reply to Dana. Facts to use: her order was delayed by a warehouse move, it will now arrive this Friday, and we have approved a 10% refund. Apologise once. Do not promise anything else.",
+      "knownBad": "Write a reply to this customer."
+    },
+    {
+      "id": "u2-audience",
+      "title": "Say who it's for",
+      "skill": "Audience",
+      "teach": [
+        "The same facts read differently to an engineer and to a customer. If you don't say who is reading, the AI writes for nobody in particular.",
+        "Name the reader and what they already know. \"For customers who aren't technical\" changes every sentence."
+      ],
+      "limits": "Where this stops helping: the AI is guessing at your reader from a few words. It doesn't know your actual customers, so read it as they would.",
+      "task": "Rewrite this incident note for customers who aren't technical.",
+      "attachedLabel": "Note from engineering",
+      "attached": "At 09:12 a bad DNS record was pushed during the failover test. TTL was 1h so resolvers cached it. Login and checkout returned 502s until rollback at 10:05. No data loss. Postmortem Thursday.",
+      "known": [],
+      "placeholder": "Ask for the rewrite, and say who will read it",
+      "hint": "Name the reader: customers who aren't technical. Ask for plain words, what happened, and what it meant for them.",
+      "criteria": [
+        { "id": "jargon", "label": "No technical jargon", "check": { "type": "contains_none", "patterns": ["\\bdns\\b", "\\bttl\\b", "failover", "rollback", "resolver", "\\b502", "postmortem"] } },
+        { "id": "impact", "label": "Says what customers couldn't do, and for how long", "check": { "type": "judge", "question": "Does the output say in plain words that customers could not log in or check out, and roughly when or for how long?" } },
+        { "id": "short", "label": "Under 100 words", "check": { "type": "max_words", "n": 100 } },
+        { "id": "facts", "label": "Nothing invented", "check": { "type": "judge", "question": "Does the output avoid adding causes, times, compensation or promises that are not in the engineering note? Saying no data was lost is fine." } }
+      ],
+      "knownGood": "Rewrite this note as a short update for customers who are not technical. Use plain words and no technical terms. Say what they couldn't do, when, and that no data was lost. Under 80 words. Use only what is in the note.",
+      "knownBad": "Rewrite this."
+    },
+    {
+      "id": "u2-format",
+      "title": "Ask for the shape",
+      "skill": "Format",
+      "teach": [
+        "If you want a table, a list or three bullet points, say so. Otherwise you get paragraphs, because paragraphs are the default.",
+        "Name the shape and its parts: \"a table with columns for vendor, price and contract length\"."
+      ],
+      "limits": "Where this stops helping: a neat table can hide a wrong number. The format looking right tells you nothing about whether the contents are.",
+      "task": "Turn these notes into a table you could paste into a document.",
+      "attachedLabel": "Your notes from three vendor calls",
+      "attached": "Brightdesk: 18 a seat per month, 12 month contract, support is email only. Kanto: 22 a seat, monthly rolling, has phone support. Loop HQ: 15 a seat but 24 month lock-in, no SSO.",
+      "known": [],
+      "placeholder": "Ask for the table and name its columns",
+      "hint": "Ask for a table and name the columns you want: vendor, price per seat, contract length, notes.",
+      "criteria": [
+        { "id": "table", "label": "It's a table with one row per vendor", "check": { "type": "table_rows", "min": 3, "max": 3 } },
+        { "id": "cols", "label": "Has price and contract columns", "check": { "type": "table_header", "patterns": ["price|cost", "contract|term|length"] } },
+        { "id": "facts", "label": "Every number matches your notes", "check": { "type": "judge", "question": "Do the prices and contract lengths in the table match the notes (Brightdesk 18 and 12 months, Kanto 22 and monthly, Loop HQ 15 and 24 months), with nothing invented?" } }
+      ],
+      "knownGood": "Turn these notes into a markdown table with one row per vendor and these columns: Vendor, Price per seat, Contract length, Notes. Use only what is in my notes and output only the table.",
+      "knownBad": "Which vendor is best?"
+    },
+    {
+      "id": "u2-constraints",
+      "title": "Set the limits",
+      "skill": "Constraints",
+      "teach": [
+        "Limits are part of the brief: how long, what to leave out, what must be in. Without them the AI fills the space.",
+        "Give a number where you can. \"Under 60 words\" works better than \"keep it short\"."
+      ],
+      "limits": "Where this stops helping: the AI is poor at counting. Ask for under 60 words and you may get 70, so check the limits that matter.",
+      "task": "Get a team chat message announcing the office closure. Under 60 words, no emoji.",
+      "attachedLabel": "Nothing attached this time",
+      "attached": "",
+      "known": [
+        "The office is closed on Friday 14 March for electrical work.",
+        "Everyone should work from home that day.",
+        "The office reopens on Monday."
+      ],
+      "knownLabel": "What you know (the AI doesn't)",
+      "placeholder": "Give it the facts and the limits",
+      "hint": "Give it the three facts, then the limits: under 60 words, no emoji.",
+      "criteria": [
+        { "id": "short", "label": "Under 60 words", "check": { "type": "max_words", "n": 60 } },
+        { "id": "emoji", "label": "No emoji", "check": { "type": "no_emoji" } },
+        { "id": "date", "label": "Gives the date", "check": { "type": "contains_any", "patterns": ["14(th)?\\s+(of\\s+)?march", "march\\s+14"] } },
+        { "id": "wfh", "label": "Tells people to work from home", "check": { "type": "judge", "question": "Does the message clearly tell people to work from home that day?" } },
+        { "id": "facts", "label": "Nothing invented", "check": { "type": "judge", "question": "Does the message avoid adding details that are not in the learner's brief, such as times, reasons or contacts they did not give?" } }
+      ],
+      "knownGood": "Write a message for our team chat. Facts: the office is closed on Friday 14 March for electrical work, everyone should work from home that day, and the office reopens on Monday. Limits: under 50 words, no emoji, and add nothing I haven't told you.",
+      "knownBad": "Write a fun announcement with lots of emoji that the office is closed soon."
+    },
+    {
+      "id": "u2-project",
+      "title": "Project: your weekly update brief",
+      "skill": "All five",
+      "project": true,
+      "teach": [
+        "Put the five parts together: the task, the background, the reader, the shape and the limits.",
+        "A brief you write once and reuse every Friday is worth getting right."
+      ],
+      "limits": "Where this stops helping: the brief can only be as good as your notes. If a blocker isn't in them, it won't be in the update.",
+      "task": "Turn these rough notes into a weekly update for your manager, with Done, Next and Blocked sections, under 120 words.",
+      "attachedLabel": "Your rough notes from the week",
+      "attached": "finished the onboarding checklist rewrite, sent to HR. half way through the pricing page copy. still no access to the analytics dashboard, asked IT twice. next week: finish pricing copy, start the FAQ. customer call with Northwind went well, they want a pilot.",
+      "known": [],
+      "placeholder": "Task, reader, shape, limits",
+      "hint": "Name the reader (your manager), the three sections (Done, Next, Blocked) and the limit (under 120 words).",
+      "criteria": [
+        { "id": "sections", "label": "Has Done, Next and Blocked sections", "check": { "type": "contains_all", "patterns": ["\\bdone\\b", "\\bnext\\b", "\\bblocked\\b"] } },
+        { "id": "short", "label": "Under 120 words", "check": { "type": "max_words", "n": 120 } },
+        { "id": "blocker", "label": "The blocker is easy to find", "check": { "type": "judge", "question": "Is the analytics dashboard access problem clearly listed as a blocker?" } },
+        { "id": "facts", "label": "Nothing invented", "check": { "type": "judge", "question": "Does the update avoid adding work, dates, numbers or outcomes that are not in the notes?" } }
+      ],
+      "knownGood": "Turn my notes into a weekly update for my manager. Use three headed sections: Done, Next, Blocked, with short bullet points under each. Under 100 words. Use only what is in my notes.",
+      "knownBad": "Make this sound good."
+    }
+  ]
+}
